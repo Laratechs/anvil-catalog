@@ -52,6 +52,14 @@ service {
     }
   }
 
+  # "anvil service import" adopts the repository that already has the
+  # service's name, instead of creating one from the template. The template
+  # is still where the kept-in-sync files come from.
+  import {
+    to = "repository.github_repository.this"
+    id = anvil.name
+  }
+
   status {
     repository_url = component.repository.repository_url
     image          = lower("${settings.registry}/${anvil.name}")

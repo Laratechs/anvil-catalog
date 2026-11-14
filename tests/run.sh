@@ -56,6 +56,8 @@ check service orders ""
 for template in go python rust typescript; do
   check "template-$template" orders "" -option "template=$template"
 done
+# A service made from an existing repository, with its import block.
+check import orders "" -import
 check gcp orders gcp
 check aws orders aws
 check gcpproject orders gcpproject
