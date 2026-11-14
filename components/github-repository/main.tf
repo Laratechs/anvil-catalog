@@ -23,6 +23,9 @@ resource "github_repository" "this" {
   visibility  = var.visibility
   archived    = var.archived
 
+  # Issues are on. Left unset, the provider turns them off for a repository
+  # it adopts (anvil service import), whose team may be using them.
+  has_issues             = true
   has_wiki               = false
   has_projects           = false
   delete_branch_on_merge = true
