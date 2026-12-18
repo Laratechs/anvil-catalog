@@ -25,8 +25,14 @@ run "apply" {
     error_message = "service status: ${jsonencode(output.service)}"
   }
   assert {
-    # The template is still where the kept-in-sync files come from.
+    # The service still records its template, though nothing is copied from it.
     condition     = module.service_repository.template == "Laratechs/anvil-template-go"
     error_message = "template: ${module.service_repository.template}"
+  }
+  assert {
+    # An adopted repository's own files, its lint configuration included,
+    # are left as they are: Anvil commits only its CI settings.
+    condition     = module.service_repository.managed_files == tolist([".github/anvil-ci.env"])
+    error_message = "managed files: ${jsonencode(module.service_repository.managed_files)}"
   }
 }

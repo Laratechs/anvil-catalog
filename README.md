@@ -38,9 +38,8 @@ Without the option a service gets `go`. `anvil catalog show` lists the
 templates on offer, and any other value is refused when it is requested.
 The template is **fixed once the service has it**, the default included: a
 service keeps the template it was created with, and asking for another is
-refused. Its kept-in-sync files are read from that template for as long as
-the service exists, so moving a service to another template isn't
-offered.
+refused. The repository is copied from the template once, so moving a
+service to another template isn't offered.
 
 | `template` | Repository | Stack | Checks in CI |
 | --- | --- | --- | --- |
@@ -56,16 +55,17 @@ every deployment works with any of them:
   stops cleanly on SIGTERM and logs JSON to stdout;
 - a `Dockerfile` that takes the `SERVICE_NAME` build argument and runs as
   a non-root user;
-- `.github/anvil-managed.txt`, listing the files Anvil keeps in sync (the
-  lint configuration, not the CI workflow);
 - a CI workflow whose `build` job builds, tests, lints and scans the code
   in the template's language and builds the image once, and whose
   `publish`, `push` and `deploy` jobs are the same in every template. Anvil
   copies it into a service once, when the service is created; after that
   it is the team's and Anvil never rewrites it.
 
-The operator's `template_ref` setting names the ref every template's
-kept-in-sync files are read from (default `main`).
+Anvil copies a template into a service once, when the service is created:
+the CI workflow, the lint configuration and everything else. After that
+every file is the team's, and a change to a template reaches new services
+only. The one file Anvil keeps managing is `.github/anvil-ci.env`, the
+Actions variables it hands to CI, which it rewrites when they change.
 
 **Adding a template:**
 

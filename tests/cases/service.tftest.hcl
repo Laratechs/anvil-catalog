@@ -31,3 +31,17 @@ run "apply" {
     error_message = "children: ${jsonencode(local.children_cloud)}"
   }
 }
+
+# A team edits a lint file (.golangci.yml) in the service's repository, and
+# the service is applied again. Lint configuration was seeded once, from the
+# template, so it is nothing Terraform reads or writes: whatever the file
+# now holds, the only file the plan can commit is Anvil's CI settings, and
+# the team's edit stays.
+run "lint_edited" {
+  command = plan
+
+  assert {
+    condition     = module.service_repository.managed_files == tolist([".github/anvil-ci.env"])
+    error_message = "managed files: ${jsonencode(module.service_repository.managed_files)}"
+  }
+}

@@ -1,6 +1,6 @@
 # A GitHub repository for one Anvil service, created from a template
-# repository, with the template's kept-in-sync files. Services have no owning
-# team: organization members get access from the org's base permission.
+# repository. Services have no owning team: organization members get access
+# from the org's base permission.
 
 terraform {
   required_version = ">= 1.7"
@@ -51,82 +51,23 @@ resource "github_repository" "this" {
   }
 }
 
-# Kept-in-sync files: the template lists paths the platform enforces after
-# creation (lint configuration) in .github/anvil-managed.txt. They are
-# read from the template at template_ref and committed when they differ, so
-# a fix released in the template reaches every service.
+# Every file in the repository is seeded once, when it is created from the
+# template (the CI workflow and the lint configuration), and then belongs to
+# the team: Anvil never rewrites it, and a platform change to a template
+# reaches new services only. The one file Anvil manages is
+# .github/anvil-ci.env, below.
 #
-# The CI workflow is not one of them. It is copied from the template once,
-# when the service is created, and then belongs to the team.
-data "github_repository_file" "managed_list" {
-  repository = var.template
-  file       = ".github/anvil-managed.txt"
-  branch     = var.template_ref
-}
+# Earlier versions committed the lint configuration on every apply, as
+# github_repository_file.synced (and before that .managed). A service
+# created then has those in its state: they are forgotten without being
+# destroyed, so every file stays as it is in the repository. Drop these
+# blocks once no service state holds either resource.
+removed {
+  from = github_repository_file.synced
 
-locals {
-  managed_paths = toset([
-    for line in split("\n", data.github_repository_file.managed_list.content) :
-    trimspace(line) if trimspace(line) != "" && !startswith(trimspace(line), "#")
-  ])
-}
-
-data "github_repository_file" "synced" {
-  for_each = local.managed_paths
-
-  repository = var.template
-  file       = each.key
-  branch     = var.template_ref
-}
-
-resource "github_repository_file" "synced" {
-  for_each = local.managed_paths
-
-  repository          = github_repository.this.name
-  branch              = var.default_branch
-  file                = each.key
-  content             = data.github_repository_file.synced[each.key].content
-  commit_message      = "Update Anvil-managed ${each.key}"
-  overwrite_on_create = true
-}
-
-# This resource was called "managed" while the CI workflow was on the list.
-# A service created then has github_repository_file.managed[".github/workflows/ci.yml"]
-# in its state, and with the workflow off the list Terraform would plan to
-# destroy it, deleting the team's file. So the lint configuration of each
-# template moves to "synced", and whatever is left in "managed" (the
-# workflow) is forgotten without being destroyed: every file stays where it
-# is, and the plan has nothing to add, change or destroy. A moved block
-# whose path a service doesn't have is ignored. Drop these blocks once no
-# service state holds the old resource.
-moved {
-  from = github_repository_file.managed[".golangci.yml"]
-  to   = github_repository_file.synced[".golangci.yml"]
-}
-
-moved {
-  from = github_repository_file.managed["ruff.toml"]
-  to   = github_repository_file.synced["ruff.toml"]
-}
-
-moved {
-  from = github_repository_file.managed["rustfmt.toml"]
-  to   = github_repository_file.synced["rustfmt.toml"]
-}
-
-moved {
-  from = github_repository_file.managed["deny.toml"]
-  to   = github_repository_file.synced["deny.toml"]
-}
-
-moved {
-  from = github_repository_file.managed["eslint.config.js"]
-  to   = github_repository_file.synced["eslint.config.js"]
-}
-
-moved {
-  from = github_repository_file.managed[".prettierrc.json"]
-  to   = github_repository_file.synced[".prettierrc.json"]
+  lifecycle {
+    destroy = false
+  }
 }
 
 removed {
@@ -162,16 +103,16 @@ resource "github_repository_file" "ci_settings" {
   branch     = var.default_branch
   file       = each.key
   content = join("\n", concat([
-    "# Written by Anvil: the Actions variables it sets on this repository.",
-    "# Anvil commits this file when they change, so CI runs (and deploys) with",
-    "# them. Edits are overwritten.",
+    "# Managed by Anvil: the Actions variables it sets on this repository.",
+    "# It is the one file Anvil keeps managing after the repository is created:",
+    "# Anvil rewrites it whenever the variables change, so CI runs (and deploys)",
+    "# with them. Edits here are overwritten; the rest of the repository is yours.",
   ], [for k in sort(keys(var.actions_variables)) : "${k}=${var.actions_variables[k]}"], [""]))
   commit_message      = "Update Anvil's CI settings"
   overwrite_on_create = true
 
-  # After the variables, so the run this commit starts sees them, and after
-  # the managed files, so it runs the current CI.
-  depends_on = [github_actions_variable.this, github_repository_file.synced]
+  # After the variables, so the run this commit starts sees them.
+  depends_on = [github_actions_variable.this]
 }
 
 # The commit that last changed the file. The resource's own commit_sha is
