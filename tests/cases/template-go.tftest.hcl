@@ -12,8 +12,7 @@ mock_provider "github" {
 
 run "apply" {
   assert {
-    # The repository is created from the template, and its kept-in-sync
-    # files are read from the same one.
+    # The repository is created from the template.
     condition     = module.service_repository.template == "Laratechs/anvil-template-go"
     error_message = "template: ${module.service_repository.template}"
   }

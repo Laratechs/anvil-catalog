@@ -41,14 +41,8 @@ variable "template" {
   }
 }
 
-variable "template_ref" {
-  description = "Branch, tag or commit of the template that kept-in-sync files are read from."
-  type        = string
-  default     = "main"
-}
-
 variable "default_branch" {
-  description = "Default branch of the template, where kept-in-sync files are committed."
+  description = "Default branch of the repository, where .github/anvil-ci.env is committed."
   type        = string
   default     = "main"
 }

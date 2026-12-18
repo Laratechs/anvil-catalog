@@ -6,16 +6,14 @@ service {
   settings {
     # Container registry namespace CI publishes to.
     registry = optional(string, "ghcr.io/laratechs")
-    # Ref of the templates that kept-in-sync files are read from.
-    template_ref = optional(string, "main")
-    visibility   = optional(string, "private")
+    visibility = optional(string, "private")
   }
 
   options {
     # The template the service's repository is created from (README.md,
-    # "Service templates"). Its kept-in-sync files are read from the same
-    # template for as long as the service exists, so it is fixed: a
-    # service keeps the one it was created with, the default included.
+    # "Service templates"). It is fixed: the repository is copied from it
+    # once, so a service keeps the one it was created with, the default
+    # included.
     template = optional(string, "go")
   }
   choices = {
@@ -44,7 +42,6 @@ service {
         rust       = "Laratechs/anvil-template-rust"
         typescript = "Laratechs/anvil-template-typescript"
       }[options.template]
-      template_ref = settings.template_ref
       actions_variables = merge(
         { ANVIL_IMAGE = lower("${settings.registry}/${anvil.name}") },
         children.deployment[*].exports...
@@ -53,8 +50,8 @@ service {
   }
 
   # "anvil service import" adopts the repository that already has the
-  # service's name, instead of creating one from the template. The template
-  # is still where the kept-in-sync files come from.
+  # service's name, instead of creating one from the template. Its files
+  # are left as they are: only .github/anvil-ci.env is committed.
   import {
     to = "repository.github_repository.this"
     id = anvil.name

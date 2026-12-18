@@ -12,6 +12,11 @@ output "ci_commit" {
 }
 
 output "template" {
-  description = "The template repository the service was created from, and whose kept-in-sync files it gets, as owner/name."
+  description = "The template repository the service was created from, as owner/name."
   value       = var.template
+}
+
+output "managed_files" {
+  description = "The files Anvil commits on every apply. Every other file is seeded once, from the template, and then belongs to the team."
+  value       = sort(keys(github_repository_file.ci_settings))
 }
