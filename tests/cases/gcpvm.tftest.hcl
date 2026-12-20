@@ -48,6 +48,11 @@ run "apply" {
     error_message = "status: ${jsonencode(output.cloud_gcpvm)}"
   }
   assert {
+    # DNS is off by default, so there is no record.
+    condition     = module.cloud_gcpvm_vm.dns_record == null
+    error_message = "dns: ${jsonencode(module.cloud_gcpvm_vm.dns_record)}"
+  }
+  assert {
     condition     = module.cloud_gcpvm_vm.vm.desired_status == "RUNNING"
     error_message = "desired_status: ${module.cloud_gcpvm_vm.vm.desired_status}"
   }

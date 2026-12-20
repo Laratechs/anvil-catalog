@@ -7,6 +7,10 @@
 # repository and two service accounts. The service's CI pushes images, and
 # the VM pulls the newest one every time it boots.
 #
+# When the operator sets dns_zone and dns_domain, Anvil also creates a
+# Cloudflare DNS record, <service>.<dns_domain>, that points at the static
+# address. The service's address then shows the name instead of the IP.
+#
 # The deployment can be stopped with "anvil service stop NAME", which turns
 # the VM off and keeps its disk, address and identities. "anvil service
 # start NAME" turns it back on and runs the newest image with the same disk.
@@ -35,6 +39,26 @@ deployment "gcpvm" {
     # How many days each daily snapshot of a VM's disk is kept. After a
     # force delete, the disk's snapshots are kept for this long too.
     snapshot_retention_days = optional(number, 14)
+
+    # dns_zone and dns_domain give every VM a DNS name in Cloudflare,
+    # <service>.<dns_domain>, such as survival.apps.laratechs.com. Set both,
+    # or neither for no names, which is the default.
+    #
+    # Anvil creates the record with the deployment, keeps it while the VM
+    # is stopped, and deletes it when the deployment is removed or the
+    # service is force deleted. The record points at the static IP and
+    # isn't proxied, so game traffic reaches the VM directly. Service names
+    # are unique, so two services never get the same name.
+    #
+    # Anvil signs in to Cloudflare with CLOUDFLARE_API_TOKEN from the
+    # server's environment. The token needs Zone Read and DNS Edit
+    # permissions on the zone. With DNS off, no token is needed.
+    #
+    # The name of the Cloudflare zone, such as laratechs.com.
+    dns_zone = optional(string, "")
+    # The domain names go under, such as apps.laratechs.com. It must be the
+    # zone or a name inside it.
+    dns_domain = optional(string, "")
   }
 
   # What a requester chooses for their own service, such as
@@ -59,6 +83,14 @@ deployment "gcpvm" {
     }
   }
 
+  # Creates the DNS record. It reads its token from the server's
+  # environment and makes no requests while DNS is off, so it needs no
+  # config.
+  provider "cloudflare" {
+    source  = "cloudflare/cloudflare"
+    version = "~> 5.30"
+  }
+
   component "vm" {
     module = "../components/gcp-vm"
     inputs = {
@@ -72,6 +104,8 @@ deployment "gcpvm" {
       machine_type               = options.machine_type
       disk_size_gb               = options.disk_size_gb
       snapshot_retention_days    = settings.snapshot_retention_days
+      dns_zone                   = settings.dns_zone
+      dns_domain                 = settings.dns_domain
       # Using anvil.stopped is what tells Anvil this deployment can stop.
       stopped = anvil.stopped
     }
@@ -92,15 +126,17 @@ deployment "gcpvm" {
     kind        = "compute_instance"
     id          = component.vm.vm.id
     console_url = component.vm.vm.console_url
-    # Where players connect: the static IP and the first port, such as
-    # 34.1.2.3:25565.
+    # Where players connect, on the first port: the DNS name, such as
+    # survival.apps.laratechs.com:25565, or the static IP when DNS is off,
+    # such as 34.1.2.3:25565.
     address = component.vm.vm.address
   }
 
   lifecycle {
     # A force delete destroys everything this deployment created: the VM,
-    # its disk, address and firewall rules, its images and its service
-    # accounts. The disk's snapshots are kept for snapshot_retention_days.
+    # its disk, address and firewall rules, its DNS record, its images and
+    # its service accounts. The disk's snapshots are kept for
+    # snapshot_retention_days.
     destroy_on_delete = ["vm"]
     # The disk holds the service's data, and the image repository holds the
     # images CI pushed.

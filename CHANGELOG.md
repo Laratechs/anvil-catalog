@@ -59,6 +59,32 @@
   IP and the first port, such as `34.1.2.3:25565`. It exports the same CI
   variables as the gcp deployment except `ANVIL_GCP_SERVICE`, so CI never
   deploys to it.
+- **A DNS name for every gcpvm deployment** (Laratechs/anvil#112). Two new
+  gcpvm settings give each service's VM a Cloudflare `A` record,
+  `<service>.<dns_domain>`, pointing at its static IP:
+  - `dns_zone`: the name of the Cloudflare zone, such as `laratechs.com`.
+  - `dns_domain`: the domain names go under, such as `apps.laratechs.com`,
+    which gives names like `survival.apps.laratechs.com`. It must be the
+    zone or a name inside it.
+
+  Both default to `""`, which creates no record and changes nothing. Set
+  both or neither: setting only one, or a `dns_domain` outside the zone,
+  fails the service's plan.
+
+  Anvil creates the record with the deployment, keeps it while the VM is
+  stopped, and deletes it when the deployment is removed or the service is
+  force deleted. The record isn't proxied, because Cloudflare's proxy
+  doesn't carry game traffic, and its comment says Anvil manages it. The
+  service's `address` shows the name instead of the IP, such as
+  `survival.apps.laratechs.com:25565`.
+
+  The deployment now declares the `cloudflare/cloudflare` provider
+  (`~> 5.30`), so every gcpvm service downloads it. It reads
+  `CLOUDFLARE_API_TOKEN` from the server's environment, and the token needs
+  Zone Read and DNS Edit permissions on the zone. With DNS off it makes no
+  requests and needs no token.
+- The `gcp-vm` component takes `dns_zone` and `dns_domain` inputs and has a
+  new `dns_record` output.
 - **The `minecraft` template**, `Laratechs/anvil-template-minecraft`, for
   a Minecraft server on the gcpvm deployment:
   `anvil service create -option template=minecraft -deploy -deployment=gcpvm survival`.

@@ -7,6 +7,9 @@
 # repository. The VM pulls the newest image every time it boots, so a new
 # image starts running the next time the VM starts. Nothing deploys to a
 # running VM.
+#
+# When dns_zone and dns_domain are set, it also creates a Cloudflare DNS
+# record, <service>.<dns_domain>, that points at the static address.
 
 terraform {
   required_version = ">= 1.6"
@@ -14,6 +17,12 @@ terraform {
     google = {
       source  = "hashicorp/google"
       version = "~> 6.0"
+    }
+    # Reads its API token from CLOUDFLARE_API_TOKEN. While DNS is off it
+    # makes no requests, so it needs no token.
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5.30"
     }
   }
 }
@@ -53,6 +62,11 @@ locals {
   # device_name), and where the VM mounts it.
   disk_device = "/dev/disk/by-id/google-data"
   mount_point = "/mnt/disks/data"
+
+  # Whether the VM gets a DNS record. Either setting turns it on, so that
+  # setting only one fails the zone lookup's precondition instead of being
+  # ignored.
+  dns_enabled = var.dns_zone != "" || var.dns_domain != ""
 }
 
 # Each service has its own image repository. Artifact Registry grants access
@@ -174,6 +188,39 @@ resource "google_compute_address" "this" {
   name        = var.service
   description = "Address of the ${var.service} service's VM. Managed by Anvil."
   labels      = local.labels
+}
+
+# Finds the Cloudflare zone by name, so operators don't need its ID.
+data "cloudflare_zone" "this" {
+  count = local.dns_enabled ? 1 : 0
+
+  filter = {
+    name = var.dns_zone
+  }
+
+  lifecycle {
+    precondition {
+      condition     = var.dns_zone != "" && (var.dns_domain == var.dns_zone || endswith(var.dns_domain, ".${var.dns_zone}"))
+      error_message = "Set both dns_zone and dns_domain, or neither. dns_domain must be the zone or a name inside it, such as apps.laratechs.com in the zone laratechs.com."
+    }
+  }
+}
+
+# The VM's DNS name, such as survival.apps.laratechs.com, pointing at its
+# static address. It isn't proxied, because Cloudflare's proxy doesn't carry
+# the raw TCP and UDP traffic of game servers. The address stays the same
+# while the VM is stopped, and so does the record.
+resource "cloudflare_dns_record" "this" {
+  count = local.dns_enabled ? 1 : 0
+
+  zone_id = data.cloudflare_zone.this[0].zone_id
+  name    = "${var.service}.${var.dns_domain}"
+  type    = "A"
+  content = google_compute_address.this.address
+  # 1 means automatic, which Cloudflare sets to 5 minutes.
+  ttl     = 1
+  proxied = false
+  comment = "Address of the ${var.service} service's VM. Managed by Anvil."
 }
 
 # Opens the chosen ports to anyone, on this VM only. The rules target the

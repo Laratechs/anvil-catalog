@@ -1,0 +1,6 @@
+{
+  "cloud_gcpvm": {
+    "dns_zone": "laratechs.com",
+    "dns_domain": "apps.laratechs.com"
+  }
+}
