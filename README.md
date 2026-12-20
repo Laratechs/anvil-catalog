@@ -15,6 +15,7 @@ the content anvil built in last.
 | `definitions/service.hcl` | A service: a GitHub repository created from the template the requester chooses (see [Service templates](#service-templates)), with CI that publishes an image and deploys it to the service's clouds |
 | `definitions/cloud-gcp.hcl` | `deployment "gcp"`: the platform-managed deployment, a Cloud Run service in a shared project, with its own image repository and service accounts |
 | `definitions/cloud-aws.hcl` | `deployment "aws"`: a self-managed deployment, an AWS account in AWS Organizations (off for now: it can't be requested while no aws binding exists) |
+| `definitions/deployment-gcpvm.hcl` | `deployment "gcpvm"`: a platform-managed deployment for a server that players reach by address, such as a game server. It is a VM in the shared project that runs the service's container, with a disk that is snapshotted daily, a static IP address, and firewall rules for the ports the requester chooses. It can be stopped and started, and keeps its disk and address while stopped |
 | `definitions/deployment-gcpproject.hcl` | `deployment "gcpproject"`: the self-managed deployment, an empty GCP project of the service's own, created in the folder its binding names |
 | `definitions/addon-postgres.hcl` | `addon "postgres"`: a PostgreSQL database for a service on the gcp deployment. A Cloud SQL instance per gcp binding is shared, and each service gets a database owned by its runtime identity, with IAM database authentication and no password |
 | `components/*` | The Terraform modules the definitions use, each with an `anvil.json` of progress labels |
@@ -22,7 +23,7 @@ the content anvil built in last.
 
 The contract between Anvil and this repository (what a definition may
 declare, what Anvil passes it and what it reads back) is Anvil's catalog
-contract, version 3 (`contract = 3` in `catalog.hcl`), documented with
+contract, version 4 (`contract = 4` in `catalog.hcl`), documented with
 Anvil.
 
 ## Service templates
@@ -47,9 +48,17 @@ service to another template isn't offered.
 | `python` | [`Laratechs/anvil-template-python`](https://github.com/Laratechs/anvil-template-python) | Python 3.14, FastAPI, uv | `pytest`, `ruff` with its bandit rules, `pip-audit` |
 | `rust` | [`Laratechs/anvil-template-rust`](https://github.com/Laratechs/anvil-template-rust) | Rust, axum on tokio | `cargo test`, `clippy -D warnings`, `rustfmt`, `cargo deny` |
 | `typescript` | [`Laratechs/anvil-template-typescript`](https://github.com/Laratechs/anvil-template-typescript) | Node.js 26, TypeScript, Fastify | `node --test`, `tsc`, `eslint` with security rules, `prettier`, `npm audit` |
+| `minecraft` | [`Laratechs/anvil-template-minecraft`](https://github.com/Laratechs/anvil-template-minecraft) | A Minecraft server, with its modpack and settings as files | Checks the settings files, `shellcheck`, `hadolint` |
 
-Each template is a GitHub template repository with the same contract, so
-every deployment works with any of them:
+The HTTP templates (`go`, `python`, `rust` and `typescript`) pair with the
+`gcp` deployment, and `minecraft` pairs with `gcpvm`:
+
+```
+anvil service create -option template=minecraft -deploy -deployment=gcpvm survival
+```
+
+Each HTTP template is a GitHub template repository with the same
+contract, so the `gcp` deployment runs any of them:
 
 - a server that listens on `$PORT` (default `8080`), answers `/healthz`,
   stops cleanly on SIGTERM and logs JSON to stdout;
@@ -60,6 +69,12 @@ every deployment works with any of them:
   `publish`, `push` and `deploy` jobs are the same in every template. Anvil
   copies it into a service once, when the service is created; after that
   it is the team's and Anvil never rewrites it.
+
+The `minecraft` template has the same `build` and `push` jobs, and no
+`deploy` job. Its image is a server that keeps its world in `/data`
+and listens on the ports the `gcpvm` deployment opens (`25565/tcp` unless
+the service chooses others). The VM runs the newest image each time it
+starts, so a new image reaches players at the server's next start.
 
 Anvil copies a template into a service once, when the service is created:
 the CI workflow, the lint configuration and everything else. After that

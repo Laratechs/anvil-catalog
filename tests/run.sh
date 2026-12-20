@@ -53,7 +53,7 @@ check() {
 
 check service orders ""
 # A service from each template the template option offers.
-for template in go python rust typescript; do
+for template in go python rust typescript minecraft; do
   check "template-$template" orders "" -option "template=$template"
 done
 # A service made from an existing repository, with its import block.
@@ -61,6 +61,10 @@ check import orders "" -import
 check gcp orders gcp
 check aws orders aws
 check gcpproject orders gcpproject
+# The gcpvm deployment: running, stopped, and with two ports.
+check gcpvm orders gcpvm
+check gcpvm-stopped orders gcpvm
+check gcpvm-ports orders gcpvm -option ports=25565/tcp,19132/udp
 check aws-gcp orders aws,gcp
 check short-name aaa aws,gcp
 check private private gcp -settings "$tests/private.json"

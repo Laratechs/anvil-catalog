@@ -17,7 +17,7 @@ service {
     template = optional(string, "go")
   }
   choices = {
-    template = ["go", "python", "rust", "typescript"]
+    template = ["go", "python", "rust", "typescript", "minecraft"]
   }
   immutable = ["template"]
 
@@ -41,6 +41,7 @@ service {
         python     = "Laratechs/anvil-template-python"
         rust       = "Laratechs/anvil-template-rust"
         typescript = "Laratechs/anvil-template-typescript"
+        minecraft  = "Laratechs/anvil-template-minecraft"
       }[options.template]
       actions_variables = merge(
         { ANVIL_IMAGE = lower("${settings.registry}/${anvil.name}") },
