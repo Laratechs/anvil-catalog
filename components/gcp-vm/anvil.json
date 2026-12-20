@@ -10,6 +10,7 @@
     "google_compute_disk_resource_policy_attachment": "snapshot schedule on the disk",
     "google_compute_address": "static address",
     "google_compute_firewall": "firewall rule for {key}",
-    "google_compute_instance": "VM"
+    "google_compute_instance": "VM",
+    "cloudflare_dns_record": "DNS record"
   }
 }

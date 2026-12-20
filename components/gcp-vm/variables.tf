@@ -57,3 +57,13 @@ variable "stopped" {
   description = "Whether the VM is turned off. A stopped VM keeps its disk, address and identities."
   type        = bool
 }
+
+variable "dns_zone" {
+  description = "The name of the Cloudflare zone the VM's DNS record goes in, such as laratechs.com. Set it with dns_domain, or leave both \"\" for no record."
+  type        = string
+}
+
+variable "dns_domain" {
+  description = "The domain the VM's DNS name goes under: apps.laratechs.com gives <service>.apps.laratechs.com. It must be dns_zone or a name inside it. Set it with dns_zone, or leave both \"\" for no record."
+  type        = string
+}
