@@ -1,0 +1,15 @@
+{
+  "labels": {
+    "google_artifact_registry_repository": "image repository",
+    "google_artifact_registry_repository_iam_member": "image repository access",
+    "google_service_account": "service account",
+    "google_project_iam_member": "log access",
+    "google_service_account_iam_member": "service account access",
+    "google_compute_disk": "data disk",
+    "google_compute_resource_policy": "snapshot schedule",
+    "google_compute_disk_resource_policy_attachment": "snapshot schedule on the disk",
+    "google_compute_address": "static address",
+    "google_compute_firewall": "firewall rule for {key}",
+    "google_compute_instance": "VM"
+  }
+}

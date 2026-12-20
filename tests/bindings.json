@@ -21,5 +21,12 @@
       "owner": "group:engineering@example.com",
       "workload_identity_provider": "projects/123/locations/global/workloadIdentityPools/github/providers/github"
     }
+  },
+  "gcpvm": {
+    "name": "gcpvm-test",
+    "values": {
+      "project_id": "shared",
+      "workload_identity_provider": "projects/123/locations/global/workloadIdentityPools/github/providers/github"
+    }
   }
 }
