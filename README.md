@@ -49,13 +49,19 @@ service to another template isn't offered.
 | `rust` | [`Laratechs/anvil-template-rust`](https://github.com/Laratechs/anvil-template-rust) | Rust, axum on tokio | `cargo test`, `clippy -D warnings`, `rustfmt`, `cargo deny` |
 | `typescript` | [`Laratechs/anvil-template-typescript`](https://github.com/Laratechs/anvil-template-typescript) | Node.js 26, TypeScript, Fastify | `node --test`, `tsc`, `eslint` with security rules, `prettier`, `npm audit` |
 | `minecraft` | [`Laratechs/anvil-template-minecraft`](https://github.com/Laratechs/anvil-template-minecraft) | A Minecraft server, with its modpack and settings as files | Checks the settings files, `shellcheck`, `hadolint` |
+| `vintagestory` | [`Laratechs/anvil-template-vintagestory`](https://github.com/Laratechs/anvil-template-vintagestory) | A Vintage Story server, with its mods and settings as files | Checks the settings and mods, `shellcheck`, `hadolint` |
 
 The HTTP templates (`go`, `python`, `rust` and `typescript`) pair with the
-`gcp` deployment, and `minecraft` pairs with `gcpvm`:
+`gcp` deployment, and the game servers (`minecraft` and `vintagestory`) pair
+with `gcpvm`:
 
 ```
 anvil service create -option template=minecraft -deploy -deployment=gcpvm survival
+anvil service create -option template=vintagestory -deploy -deployment=gcpvm -option ports=42420/tcp,42420/udp homestead
 ```
+
+A Vintage Story server needs the `ports` option, because `gcpvm` opens only
+Minecraft's port by default.
 
 Each HTTP template is a GitHub template repository with the same
 contract, so the `gcp` deployment runs any of them:
@@ -70,11 +76,10 @@ contract, so the `gcp` deployment runs any of them:
   copies it into a service once, when the service is created; after that
   it is the team's and Anvil never rewrites it.
 
-The `minecraft` template has the same `build` and `push` jobs, and no
-`deploy` job. Its image is a server that keeps its world in `/data`
-and listens on the ports the `gcpvm` deployment opens (`25565/tcp` unless
-the service chooses others). The VM runs the newest image each time it
-starts, so a new image reaches players at the server's next start.
+The game server templates have the same `build` and `push` jobs, and no
+`deploy` job. The image is a server that keeps its world in `/data`. The VM
+runs the newest image each time it starts, so a new image reaches players at
+the server's next start.
 
 Anvil copies a template into a service once, when the service is created:
 the CI workflow, the lint configuration and everything else. After that

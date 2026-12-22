@@ -106,3 +106,7 @@
 - **The `minecraft` template**, `Laratechs/anvil-template-minecraft`, for
   a Minecraft server on the gcpvm deployment:
   `anvil service create -option template=minecraft -deploy -deployment=gcpvm survival`.
+- **The `vintagestory` template**, `Laratechs/anvil-template-vintagestory`,
+  for a Vintage Story server on the gcpvm deployment. It listens on port
+  42420 over TCP and UDP, so set those ports when you create it:
+  `anvil service create -option template=vintagestory -deploy -deployment=gcpvm -option ports=42420/tcp,42420/udp homestead`.
