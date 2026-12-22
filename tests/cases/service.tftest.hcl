@@ -2,6 +2,12 @@
 # tests/run.sh renders it and runs this file with mock providers.
 
 mock_provider "github" {
+  # With this branch, an imported repository would get the missing files, so
+  # the added_files assertion below shows that this one is not treated as
+  # imported.
+  mock_data "github_repository_branches" {
+    defaults = { branches = [{ name = "main" }] }
+  }
   mock_data "github_repository_file" {
     defaults = { content = "# kept in sync\n.golangci.yml\n" }
   }
@@ -25,6 +31,11 @@ run "apply" {
     # Without -option template, the default: Go.
     condition     = module.service_repository.template == "Laratechs/anvil-template-go"
     error_message = "template: ${module.service_repository.template}"
+  }
+  assert {
+    # The service wasn't imported, so Anvil adds no files.
+    condition     = length(module.service_repository.added_files) == 0
+    error_message = "added files: ${jsonencode(module.service_repository.added_files)}"
   }
   assert {
     condition     = length(local.children_cloud) == 0

@@ -43,6 +43,16 @@ service {
         typescript = "Laratechs/anvil-template-typescript"
         minecraft  = "Laratechs/anvil-template-minecraft"
       }[options.template]
+      imported = anvil.imported
+      # The lint configuration files at the root of each template. An
+      # imported repository gets the ones it doesn't have.
+      lint_files = {
+        go         = [".golangci.yml"]
+        python     = ["ruff.toml"]
+        rust       = ["rustfmt.toml", "deny.toml"]
+        typescript = ["eslint.config.js", ".prettierrc.json"]
+        minecraft  = []
+      }[options.template]
       actions_variables = merge(
         { ANVIL_IMAGE = lower("${settings.registry}/${anvil.name}") },
         children.deployment[*].exports...
@@ -51,8 +61,9 @@ service {
   }
 
   # "anvil service import" adopts the repository that already has the
-  # service's name, instead of creating one from the template. Its files
-  # are left as they are: only .github/anvil-ci.env is committed.
+  # service's name, instead of creating one from the template. Anvil adds
+  # the lint configuration and CI workflow the repository doesn't have, once,
+  # and commits .github/anvil-ci.env (README.md, "Imported repositories").
   import {
     to = "repository.github_repository.this"
     id = anvil.name
