@@ -39,10 +39,10 @@
   labels.
   - Existing services need no migration. Settings changed outside Anvil,
     which the next apply used to reset, now stay.
-  - New services from the `go` template configure Cloud Run in a
-    `service.yaml`, which replaces `.github/runtime-env.yaml` and
-    `.github/runtime-secrets.txt`. An existing service keeps its own CI
-    workflow, which still reads those two files.
+  - New services from the `go`, `python`, `rust` and `typescript` templates
+    configure Cloud Run in a `service.yaml`, which replaces
+    `.github/runtime-env.yaml` and `.github/runtime-secrets.txt`. An existing
+    service keeps its own CI workflow, which still reads those two files.
 
 ### Added
 
