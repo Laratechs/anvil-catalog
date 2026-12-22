@@ -12,6 +12,19 @@
   no change.
 - An import of an empty repository now fails in the preview instead of the
   apply.
+- **A Cloud Run service's images no longer count as data**
+  (Laratechs/anvil#106). The `gcp` deployment doesn't declare its image
+  repository `stateful` any more, because CI can build the images again. Anvil
+  releases after v0.4.1 require an admin's approval before a developer
+  archives or undeploys a deployment that holds data. This keeps Cloud Run
+  services out of that rule. The images are still deleted as before, but:
+  - Anvil no longer lists the image repository as lost data before an archive,
+    undeploy or delete.
+  - `anvil service migrate` no longer needs `-allow-replace` when a migration
+    replaces the image repository. Run CI afterwards to publish an image again.
+
+  Existing services plan no change. The `gcpvm` and `gcpproject` deployments
+  still count as holding data.
 
 ## v0.7.0 (2026-12-22)
 
