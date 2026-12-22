@@ -53,7 +53,7 @@ check() {
 
 check service orders ""
 # A service from each template the template option offers.
-for template in go python rust typescript minecraft; do
+for template in go python rust typescript minecraft vintagestory; do
   check "template-$template" orders "" -option "template=$template"
 done
 # A service made from an existing repository, with its import block.

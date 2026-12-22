@@ -17,7 +17,7 @@ service {
     template = optional(string, "go")
   }
   choices = {
-    template = ["go", "python", "rust", "typescript", "minecraft"]
+    template = ["go", "python", "rust", "typescript", "minecraft", "vintagestory"]
   }
   immutable = ["template"]
 
@@ -37,21 +37,23 @@ service {
       visibility   = settings.visibility
       archived     = anvil.lifecycle == "archived"
       template = {
-        go         = "Laratechs/anvil-template-go"
-        python     = "Laratechs/anvil-template-python"
-        rust       = "Laratechs/anvil-template-rust"
-        typescript = "Laratechs/anvil-template-typescript"
-        minecraft  = "Laratechs/anvil-template-minecraft"
+        go           = "Laratechs/anvil-template-go"
+        python       = "Laratechs/anvil-template-python"
+        rust         = "Laratechs/anvil-template-rust"
+        typescript   = "Laratechs/anvil-template-typescript"
+        minecraft    = "Laratechs/anvil-template-minecraft"
+        vintagestory = "Laratechs/anvil-template-vintagestory"
       }[options.template]
       imported = anvil.imported
       # The lint configuration files at the root of each template. An
       # imported repository gets the ones it doesn't have.
       lint_files = {
-        go         = [".golangci.yml"]
-        python     = ["ruff.toml"]
-        rust       = ["rustfmt.toml", "deny.toml"]
-        typescript = ["eslint.config.js", ".prettierrc.json"]
-        minecraft  = []
+        go           = [".golangci.yml"]
+        python       = ["ruff.toml"]
+        rust         = ["rustfmt.toml", "deny.toml"]
+        typescript   = ["eslint.config.js", ".prettierrc.json"]
+        minecraft    = []
+        vintagestory = []
       }[options.template]
       actions_variables = merge(
         { ANVIL_IMAGE = lower("${settings.registry}/${anvil.name}") },
