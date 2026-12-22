@@ -138,7 +138,7 @@ Every Anvil server names its catalog, pinned to a tag:
 
 ```hcl
 catalog {
-  source = "git::https://github.com/Laratechs/anvil-catalog.git?ref=v0.5.0"
+  source = "git::https://github.com/Laratechs/anvil-catalog.git?ref=v0.7.0"
 }
 ```
 
