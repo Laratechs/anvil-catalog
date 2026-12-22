@@ -1,9 +1,11 @@
 # A GitHub repository for one Anvil service, created from a template
-# repository. Services have no owning team: organization members get access
-# from the org's base permission.
+# repository or adopted by "anvil service import". Services have no owning
+# team: organization members get access from the org's base permission.
 
 terraform {
-  required_version = ">= 1.7"
+  # Terraform 1.16 added destroy = false, which github_repository_file.added
+  # uses.
+  required_version = ">= 1.16"
   required_providers {
     github = {
       source  = "integrations/github"
@@ -55,7 +57,9 @@ resource "github_repository" "this" {
 # template (the CI workflow and the lint configuration), and then belongs to
 # the team: Anvil never rewrites it, and a platform change to a template
 # reaches new services only. The one file Anvil manages is
-# .github/anvil-ci.env, below.
+# .github/anvil-ci.env, below. An imported repository is not created from the
+# template, so github_repository_file.added gives it the files it is missing,
+# also once.
 #
 # Earlier versions committed the lint configuration on every apply, as
 # github_repository_file.synced (and before that .managed). A service
@@ -86,6 +90,75 @@ resource "github_actions_variable" "this" {
   value         = each.value
 }
 
+# The next three data sources find out which files an imported repository
+# already has. They read the root and .github directories separately because
+# GitHub shortens the recursive listing of a large repository, and the
+# provider doesn't report it.
+#
+# If the repository has no default_branch (it is empty, or its default branch
+# has another name), nothing is read or added. The import then fails when it
+# commits .github/anvil-ci.env.
+data "github_repository_branches" "this" {
+  count = var.imported ? 1 : 0
+
+  repository = var.name
+}
+
+data "github_tree" "root" {
+  count = contains(flatten(data.github_repository_branches.this[*].branches)[*].name, var.default_branch) ? 1 : 0
+
+  repository = var.name
+  tree_sha   = var.default_branch
+}
+
+data "github_tree" "dot_github" {
+  for_each = toset([for e in flatten(data.github_tree.root[*].entries) : e.sha if e.path == ".github"])
+
+  repository = var.name
+  tree_sha   = each.key
+}
+
+locals {
+  dot_github_files = flatten(values(data.github_tree.dot_github)[*].entries)[*].path
+
+  # Anvil commits .github/anvil-ci.env last. Once the repository has it, the
+  # missing files have been added, and any that is missing now was deleted by
+  # the team.
+  has_ci_settings = contains(local.dot_github_files, basename(local.ci_settings_path))
+
+  # A .github/workflows directory always holds a file, because Git doesn't
+  # store empty directories.
+  files_to_add = length(data.github_tree.root) > 0 && !local.has_ci_settings ? concat(
+    tolist(setsubtract(var.lint_files, data.github_tree.root[0].entries[*].path)),
+    contains(local.dot_github_files, "workflows") ? [] : [".github/workflows/ci.yml"],
+  ) : []
+}
+
+data "github_repository_file" "template" {
+  for_each = toset(local.files_to_add)
+
+  repository = var.template
+  file       = each.key
+}
+
+# Adds the missing files to an imported repository. On the next apply
+# files_to_add is empty, and destroy = false makes Terraform stop tracking
+# the files without deleting them. From then on, Anvil leaves the team's
+# changes to them alone, deletions included.
+resource "github_repository_file" "added" {
+  for_each = data.github_repository_file.template
+
+  repository     = github_repository.this.name
+  branch         = var.default_branch
+  file           = each.key
+  content        = each.value.content
+  commit_message = "Add ${each.key} from ${var.template}"
+
+  lifecycle {
+    destroy = false
+  }
+}
+
 # A copy of the Actions variables, committed after they are set. Variables
 # alone don't run CI, so a new service, or one given a cloud, would wait
 # for its next merge to publish and deploy. This commit is a push to the
@@ -111,8 +184,9 @@ resource "github_repository_file" "ci_settings" {
   commit_message      = "Update Anvil's CI settings"
   overwrite_on_create = true
 
-  # After the variables, so the run this commit starts sees them.
-  depends_on = [github_actions_variable.this]
+  # Commit this file last. The CI run it starts needs the variables, and its
+  # presence shows that the missing files were added (has_ci_settings).
+  depends_on = [github_actions_variable.this, github_repository_file.added]
 }
 
 # The commit that last changed the file. The resource's own commit_sha is

@@ -23,11 +23,29 @@
     template after a service is created. A server that still sets it is
     refused ("not a setting it declares") until it is removed.
   - Templates no longer need `.github/anvil-managed.txt`; Anvil ignores it.
+- **Terraform 1.16 or later is required** (Laratechs/anvil#120).
+  `catalog.hcl` sets `terraform_version = ">= 1.16"`, because the
+  `github-repository` component uses `destroy = false`, which Terraform 1.16
+  added. A server with an older Terraform refuses to start with this catalog,
+  so upgrade Terraform first.
 - The `github-repository` component drops its `template_ref` input and adds
   a `managed_files` output, the files it commits on every apply.
 
 ### Added
 
+- **An imported repository gets the files it is missing**
+  (Laratechs/anvil#120). `anvil service import` adds the template's lint
+  configuration if the repository has no file at the same path, and the
+  template's CI workflow if the repository has no workflow. Anvil adds each
+  file once, and then it belongs to the team. See "Imported repositories" in
+  the README.
+  - A repository that already has `.github/anvil-ci.env`, such as one
+    imported with an earlier catalog, gets no files.
+  - Until the service's next apply, `anvil service plan` lists the added
+    files, because that apply makes Terraform stop tracking them. The files
+    stay in the repository.
+  - The `github-repository` component has two new inputs, `imported` and
+    `lint_files`, and a new output, `added_files`.
 - **`deployment "gcpvm"`, a VM that runs the service's container**
   (Laratechs/anvil#115). It is for a server that players reach by address,
   such as a Minecraft server. It is platform-managed and lands in the

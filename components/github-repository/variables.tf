@@ -41,8 +41,20 @@ variable "template" {
   }
 }
 
+variable "imported" {
+  description = "Whether the repository existed before Anvil managed it (anvil service import). If true, the template's CI workflow and lint configuration are added once, where the repository has none."
+  type        = bool
+  default     = false
+}
+
+variable "lint_files" {
+  description = "Names of the template's lint configuration files, all at the root of its repository. Used only when imported is true."
+  type        = list(string)
+  default     = []
+}
+
 variable "default_branch" {
-  description = "Default branch of the repository, where .github/anvil-ci.env is committed."
+  description = "Default branch of the repository, where Anvil commits files."
   type        = string
   default     = "main"
 }

@@ -20,3 +20,8 @@ output "managed_files" {
   description = "The files Anvil commits on every apply. Every other file is seeded once, from the template, and then belongs to the team."
   value       = sort(keys(github_repository_file.ci_settings))
 }
+
+output "added_files" {
+  description = "The files added to an imported repository by this apply. Empty on later applies, and for a repository that was not imported."
+  value       = sort(keys(github_repository_file.added))
+}

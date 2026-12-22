@@ -82,14 +82,42 @@ every file is the team's, and a change to a template reaches new services
 only. The one file Anvil keeps managing is `.github/anvil-ci.env`, the
 Actions variables it hands to CI, which it rewrites when they change.
 
-**Adding a template:**
+### Imported repositories
+
+`anvil service import` brings a repository that already exists under Anvil.
+Anvil doesn't copy the template's code into it. It commits
+`.github/anvil-ci.env`, as for every service, and adds these files if they are
+missing:
+
+| File | Added when |
+| --- | --- |
+| The template's lint configuration, such as `.golangci.yml` | The repository has no file at the same path |
+| The template's `.github/workflows/ci.yml` | The repository has no files in `.github/workflows/` |
+
+Anvil adds these files once. After that they belong to the team, and Anvil
+doesn't undo a change to them or put back a deleted one. The import preview
+lists every file Anvil will add.
+
+Before you import a repository, check that:
+
+- its default branch is `main` and has at least one commit. Otherwise the
+  import fails.
+- its lint configuration has the same file name as the template's. Anvil
+  doesn't recognize other names, so a repository with `.golangci.yaml` also
+  gets the template's `.golangci.yml`.
+
+Don't delete `.github/anvil-ci.env`. Anvil commits it last, and uses it to
+tell that the missing files were already added. If it is deleted, the next
+apply adds missing files again, including any the team removed on purpose.
+
+### Adding a template
 
 1. Create `Laratechs/anvil-template-<name>` as a GitHub template
    repository that meets the contract above, with its default branch
    `main`.
 2. In `definitions/service.hcl`, add `<name>` to `choices.template` and
-   `<name> = "Laratechs/anvil-template-<name>"` to the map passed to the
-   repository component.
+   `<name> = "Laratechs/anvil-template-<name>"` to the `template` map, and
+   list the template's lint configuration files in the `lint_files` map.
 3. Add `tests/cases/template-<name>.tftest.hcl` and `<name>` to the
    template loop in `tests/run.sh`, add a row above, and release a tag.
 
@@ -144,7 +172,7 @@ each case with `anvil catalog render` and runs `terraform init`,
 no credentials and create nothing, but they download the real providers.
 `tests/bindings.json` holds the bindings the cases render with. It needs
 anvil, which is private, so it runs where anvil is: run it before tagging,
-with Terraform and an anvil checkout beside this one,
+with Terraform 1.16 or later and an anvil checkout beside this one,
 
 ```
 go install -C ../anvil ./cmd/anvil
