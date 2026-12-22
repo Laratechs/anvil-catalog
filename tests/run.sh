@@ -36,6 +36,7 @@ check() {
   local dir="$work/$case" log="$work/$case.log"
   if {
     anvil catalog render -catalog "$root" -cloud "$clouds" -bindings "$tests/bindings.json" "$@" "$name" "$dir" &&
+      ln -s "$root" "$dir/catalog" &&
       cp "$tests/cases/$case.tftest.hcl" "$dir/" &&
       cd "$dir" &&
       terraform init -backend=false -input=false -no-color &&

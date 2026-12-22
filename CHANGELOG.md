@@ -30,6 +30,19 @@
   so upgrade Terraform first.
 - The `github-repository` component drops its `template_ref` input and adds
   a `managed_files` output, the files it commits on every apply.
+- **Teams own their Cloud Run configuration** (Laratechs/anvil#43). The
+  `gcp-cloud-run` component creates the Cloud Run service and no longer
+  resets how it runs: resources, scaling, concurrency, timeout, probes,
+  volumes, networking, traffic and every other setting a team can deploy.
+  Anvil still manages the service's name, the identity it runs as, whether
+  it is public, its ingress, and the `managed-by` and `anvil-service`
+  labels.
+  - Existing services need no migration. Settings changed outside Anvil,
+    which the next apply used to reset, now stay.
+  - New services from the `go` template configure Cloud Run in a
+    `service.yaml`, which replaces `.github/runtime-env.yaml` and
+    `.github/runtime-secrets.txt`. An existing service keeps its own CI
+    workflow, which still reads those two files.
 
 ### Added
 

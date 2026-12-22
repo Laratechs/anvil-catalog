@@ -50,6 +50,9 @@ resource "google_service_account" "deployer" {
   description  = "Identity ${var.repository}'s CI deploys with. Managed by Anvil."
 }
 
+# Anvil manages that the service exists, its name, labels and ingress,
+# whether it is public, and the identity it runs as. The team manages
+# everything else, in its repository, and its CI deploys it.
 resource "google_cloud_run_v2_service" "this" {
   project  = var.project_id
   location = var.region
@@ -63,15 +66,6 @@ resource "google_cloud_run_v2_service" "this" {
   # Anvil's force delete, with its typed confirmation, is the protection.
   deletion_protection = false
 
-  # Service-level scaling: Cloud Run's default, written out. The API
-  # returns this block for every service, and the provider doesn't treat it
-  # as computed, so leaving it out plans its removal on every re-apply.
-  # The other attributes stay unset: the API reports them as 0 and "", which
-  # the provider reads as unset, so they match.
-  scaling {
-    min_instance_count = 0
-  }
-
   template {
     service_account = google_service_account.runtime.email
     containers {
@@ -81,17 +75,34 @@ resource "google_cloud_run_v2_service" "this" {
   }
 
   lifecycle {
-    # CI owns what runs: Terraform doesn't roll deploys back.
+    # Every setting a team can deploy. The template is listed field by field
+    # because Anvil manages one of them, service_account. When a provider
+    # upgrade adds fields, add them here, or applies will reset them.
     ignore_changes = [
+      annotations,
+      binary_authorization,
+      build_config,
       client,
       client_version,
-      template[0].containers[0].image,
-      # Environment variables and secret references: the service's
-      # repository commits them and CI deploys them.
-      template[0].containers[0].env,
-      template[0].revision,
-      template[0].labels,
+      custom_audiences,
+      description,
+      launch_stage,
+      scaling,
+      traffic,
       template[0].annotations,
+      template[0].containers,
+      template[0].encryption_key,
+      template[0].execution_environment,
+      template[0].gpu_zonal_redundancy_disabled,
+      template[0].labels,
+      template[0].max_instance_request_concurrency,
+      template[0].node_selector,
+      template[0].revision,
+      template[0].scaling,
+      template[0].session_affinity,
+      template[0].timeout,
+      template[0].volumes,
+      template[0].vpc_access,
     ]
   }
 }

@@ -74,7 +74,11 @@ contract, so the `gcp` deployment runs any of them:
   in the template's language and builds the image once, and whose
   `publish`, `push` and `deploy` jobs are the same in every template. Anvil
   copies it into a service once, when the service is created; after that
-  it is the team's and Anvil never rewrites it.
+  it is the team's and Anvil never rewrites it;
+- a `service.yaml` that configures the service on Cloud Run, which the
+  `deploy` job applies. Only the `go` template has one so far. The others
+  still use `.github/runtime-env.yaml` and `.github/runtime-secrets.txt`,
+  and their `deploy` jobs differ from its job until they move.
 
 The game server templates have the same `build` and `push` jobs, and no
 `deploy` job. The image is a server that keeps its world in `/data`. The VM
