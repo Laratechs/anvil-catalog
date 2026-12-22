@@ -1,8 +1,8 @@
 # One service's tenant on the postgres add-on's shared instance: a
 # database of its own, owned by the service's runtime identity, which logs
 # in with IAM database authentication. No other tenant can connect to it,
-# and no password exists. A detach or force delete drops the database with
-# its data.
+# and no password exists. When a service removes the add-on, Anvil keeps the
+# database and the role that owns it for a time. A force delete drops both.
 #
 # The google provider is the service's deployment's (the platform's
 # project); postgresql connects to the instance as its admin.

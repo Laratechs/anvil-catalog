@@ -79,7 +79,8 @@ addon "postgres" {
   }
 
   lifecycle {
-    # The service's database: a detach or force delete drops it.
+    # The service's database. Anvil keeps it for a time after the add-on is
+    # removed. A force delete drops it.
     stateful = ["database.postgresql_database.this"]
   }
 }
