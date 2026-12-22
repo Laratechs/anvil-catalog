@@ -2,11 +2,11 @@
 # tests/run.sh renders it and runs this file with mock providers.
 
 mock_provider "github" {
-  # With this branch, an imported repository would get the missing files, so
-  # the added_files assertion below shows that this one is not treated as
-  # imported.
-  mock_data "github_repository_branches" {
-    defaults = { branches = [{ name = "main" }] }
+  # With this empty listing, an imported repository would get the missing
+  # files, so the added_files assertion below shows that this one is not
+  # treated as imported.
+  mock_data "github_rest_api" {
+    defaults = { code = 200, body = "{\"tree\": []}" }
   }
   mock_data "github_repository_file" {
     defaults = { content = "# kept in sync\n.golangci.yml\n" }

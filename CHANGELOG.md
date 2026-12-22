@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **An import's preview is faster.** The `github-repository` component finds
+  out which files an imported repository is missing, and reads them from the
+  template, with one call to GitHub each instead of up to three. The provider
+  makes its calls one at a time, so a preview that adds two files now waits for
+  6 instead of 10. What an import adds is unchanged, and existing services plan
+  no change.
+- An import of an empty repository now fails in the preview instead of the
+  apply.
+
 ## v0.7.0 (2026-12-22)
 
 ### Breaking
