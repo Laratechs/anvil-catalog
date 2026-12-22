@@ -90,36 +90,34 @@ resource "github_actions_variable" "this" {
   value         = each.value
 }
 
-# The next three data sources find out which files an imported repository
-# already has. They read the root and .github directories separately because
-# GitHub shortens the recursive listing of a large repository, and the
-# provider doesn't report it.
+# These find out which files an imported repository already has. An import's
+# preview waits for every call the provider makes, and it makes them one at a
+# time, so each of these is a single call: github_tree needs
+# github_repository_branches first, and github_repository_file makes three
+# calls for each file.
 #
-# If the repository has no default_branch (it is empty, or its default branch
-# has another name), nothing is read or added. The import then fails when it
-# commits .github/anvil-ci.env.
-data "github_repository_branches" "this" {
+# They list the root and .github directories separately because GitHub
+# shortens the recursive listing of a large repository. A directory that
+# isn't there answers 404, which the data source returns rather than fails on.
+#
+# If the repository's default branch has another name, nothing is added. The
+# import then fails when it commits .github/anvil-ci.env. If the repository is
+# empty, GitHub answers 409 and the preview already fails.
+data "github_rest_api" "root" {
   count = var.imported ? 1 : 0
 
-  repository = var.name
+  endpoint = "repos/${var.org}/${var.name}/git/trees/${var.default_branch}"
 }
 
-data "github_tree" "root" {
-  count = contains(flatten(data.github_repository_branches.this[*].branches)[*].name, var.default_branch) ? 1 : 0
+data "github_rest_api" "dot_github" {
+  count = var.imported ? 1 : 0
 
-  repository = var.name
-  tree_sha   = var.default_branch
-}
-
-data "github_tree" "dot_github" {
-  for_each = toset([for e in flatten(data.github_tree.root[*].entries) : e.sha if e.path == ".github"])
-
-  repository = var.name
-  tree_sha   = each.key
+  endpoint = "repos/${var.org}/${var.name}/git/trees/${var.default_branch}:.github"
 }
 
 locals {
-  dot_github_files = flatten(values(data.github_tree.dot_github)[*].entries)[*].path
+  root_files       = flatten([for r in data.github_rest_api.root : jsondecode(r.body).tree[*].path if r.code == 200])
+  dot_github_files = flatten([for r in data.github_rest_api.dot_github : jsondecode(r.body).tree[*].path if r.code == 200])
 
   # Anvil commits .github/anvil-ci.env last. Once the repository has it, the
   # missing files have been added, and any that is missing now was deleted by
@@ -128,17 +126,23 @@ locals {
 
   # A .github/workflows directory always holds a file, because Git doesn't
   # store empty directories.
-  files_to_add = length(data.github_tree.root) > 0 && !local.has_ci_settings ? concat(
-    tolist(setsubtract(var.lint_files, data.github_tree.root[0].entries[*].path)),
+  files_to_add = anytrue([for r in data.github_rest_api.root : r.code == 200]) && !local.has_ci_settings ? concat(
+    tolist(setsubtract(var.lint_files, local.root_files)),
     contains(local.dot_github_files, "workflows") ? [] : [".github/workflows/ci.yml"],
   ) : []
 }
 
-data "github_repository_file" "template" {
+data "github_rest_api" "template" {
   for_each = toset(local.files_to_add)
 
-  repository = var.template
-  file       = each.key
+  endpoint = "repos/${var.template}/contents/${each.key}"
+
+  lifecycle {
+    postcondition {
+      condition     = self.code == 200
+      error_message = "The template ${var.template} has no ${each.key}, which an imported repository gets from it."
+    }
+  }
 }
 
 # Adds the missing files to an imported repository. On the next apply
@@ -146,12 +150,12 @@ data "github_repository_file" "template" {
 # the files without deleting them. From then on, Anvil leaves the team's
 # changes to them alone, deletions included.
 resource "github_repository_file" "added" {
-  for_each = data.github_repository_file.template
+  for_each = data.github_rest_api.template
 
   repository     = github_repository.this.name
   branch         = var.default_branch
   file           = each.key
-  content        = each.value.content
+  content        = base64decode(jsondecode(each.value.body).content)
   commit_message = "Add ${each.key} from ${var.template}"
 
   lifecycle {

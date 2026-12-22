@@ -7,11 +7,9 @@
 # the same service again.
 
 mock_provider "github" {
-  mock_data "github_repository_branches" {
-    defaults = { branches = [{ name = "main" }] }
-  }
-  mock_data "github_repository_file" {
-    defaults = { content = "from the template\n" }
+  # What isn't overridden is a file of the template: "from the template\n".
+  mock_data "github_rest_api" {
+    defaults = { code = 200, body = "{\"content\": \"ZnJvbSB0aGUgdGVtcGxhdGUK\\n\"}" }
   }
 }
 
@@ -27,8 +25,12 @@ run "no_files" {
   state_key = "no_files"
 
   override_data {
-    target = module.service_repository.data.github_tree.root
-    values = { entries = [] }
+    target = module.service_repository.data.github_rest_api.root
+    values = { code = 200, body = "{\"tree\": []}" }
+  }
+  override_data {
+    target = module.service_repository.data.github_rest_api.dot_github
+    values = { code = 404, body = "{}" }
   }
 
   assert {
@@ -55,12 +57,12 @@ run "added_files_deleted" {
   state_key = "no_files"
 
   override_data {
-    target = module.service_repository.data.github_tree.root
-    values = { entries = [{ path = ".github", sha = "a" }] }
+    target = module.service_repository.data.github_rest_api.root
+    values = { code = 200, body = "{\"tree\": [{\"path\": \".github\"}]}" }
   }
   override_data {
-    target = module.service_repository.data.github_tree.dot_github
-    values = { entries = [{ path = "anvil-ci.env" }] }
+    target = module.service_repository.data.github_rest_api.dot_github
+    values = { code = 200, body = "{\"tree\": [{\"path\": \"anvil-ci.env\"}]}" }
   }
 
   assert {
@@ -74,15 +76,12 @@ run "own_workflow_and_lint" {
   state_key = "own_workflow_and_lint"
 
   override_data {
-    target = module.service_repository.data.github_tree.root
-    values = { entries = [
-      { path = ".github", sha = "a" },
-      { path = ".golangci.yml", sha = "b" },
-    ] }
+    target = module.service_repository.data.github_rest_api.root
+    values = { code = 200, body = "{\"tree\": [{\"path\": \".github\"}, {\"path\": \".golangci.yml\"}]}" }
   }
   override_data {
-    target = module.service_repository.data.github_tree.dot_github
-    values = { entries = [{ path = "workflows" }] }
+    target = module.service_repository.data.github_rest_api.dot_github
+    values = { code = 200, body = "{\"tree\": [{\"path\": \"workflows\"}]}" }
   }
 
   assert {
@@ -96,12 +95,12 @@ run "own_workflow" {
   state_key = "own_workflow"
 
   override_data {
-    target = module.service_repository.data.github_tree.root
-    values = { entries = [{ path = ".github", sha = "a" }] }
+    target = module.service_repository.data.github_rest_api.root
+    values = { code = 200, body = "{\"tree\": [{\"path\": \".github\"}]}" }
   }
   override_data {
-    target = module.service_repository.data.github_tree.dot_github
-    values = { entries = [{ path = "workflows" }] }
+    target = module.service_repository.data.github_rest_api.dot_github
+    values = { code = 200, body = "{\"tree\": [{\"path\": \"workflows\"}]}" }
   }
 
   assert {
@@ -115,8 +114,12 @@ run "no_main_branch" {
   state_key = "no_main_branch"
 
   override_data {
-    target = module.service_repository.data.github_repository_branches.this
-    values = { branches = [] }
+    target = module.service_repository.data.github_rest_api.root
+    values = { code = 404, body = "{}" }
+  }
+  override_data {
+    target = module.service_repository.data.github_rest_api.dot_github
+    values = { code = 404, body = "{}" }
   }
 
   assert {
