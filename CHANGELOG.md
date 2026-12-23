@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.8.0 (2026-12-23)
 
 ### Breaking
 
@@ -35,8 +35,8 @@
 - **A Cloud Run service's images no longer count as data**
   (Laratechs/anvil#106). The `gcp` deployment doesn't declare its image
   repository `stateful` any more, because CI can build the images again. Anvil
-  releases after v0.4.1 require an admin's approval before a developer
-  archives or undeploys a deployment that holds data. This keeps Cloud Run
+  v0.5.0 requires an admin's approval before a developer archives or
+  undeploys a deployment that holds data. This keeps Cloud Run
   services out of that rule. The images are still deleted as before, but:
   - Anvil no longer lists the image repository as lost data before an archive,
     undeploy or delete.
