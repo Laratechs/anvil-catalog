@@ -9,7 +9,7 @@ deployment "gcp" {
   title = "Cloud Run service"
 
   # Where Cloud Run services land: a gcp binding names the shared project
-  # ("anvil binding create -provider=gcp -set project_id=... NAME").
+  # ("anvil binding create -deployment=gcp -set project_id=... NAME").
   binding {
     # The shared project services run in.
     project_id = string
@@ -32,6 +32,9 @@ deployment "gcp" {
   options {
     # Serve the URL without authentication. Unset follows settings.public.
     public = optional(bool)
+  }
+  descriptions = {
+    public = "Anyone can open your URL without signing in, unless you set this to false."
   }
 
   provider "google" {

@@ -3,15 +3,14 @@
 # service's CI needs to publish images there, and hands it over. What runs
 # inside it, and how the service is deployed there, is the service team's.
 #
-# It is the self-managed deployment ("anvil service deploy
-# -type=self-managed NAME"). A service has this or the platform-managed
-# deployment in cloud-gcp.hcl, never both.
+# A requester asks for it by name ("anvil service deploy
+# -deployment=gcpproject NAME"). A service has one deployment at a time.
 deployment "gcpproject" {
   type  = "self-managed"
   title = "GCP project"
 
   # Where projects are created: a gcpproject binding names the folder and
-  # the billing account ("anvil binding create -provider=gcpproject
+  # the billing account ("anvil binding create -deployment=gcpproject
   # -set folder_id=... NAME").
   binding {
     # The folder new projects are created in, as a number or

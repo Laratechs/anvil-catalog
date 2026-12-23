@@ -9,7 +9,7 @@ deployment "aws" {
 
   # Where AWS accounts land: an aws binding names the organization's
   # account email and organizational unit
-  # ("anvil binding create -provider=aws -set email_template=... NAME").
+  # ("anvil binding create -deployment=aws -set email_template=... NAME").
   # Everything the cloud needs says where, so it has no settings.
   binding {
     # Root email for each account; {service} is replaced with the service

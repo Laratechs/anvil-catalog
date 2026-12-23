@@ -20,6 +20,21 @@ service {
     template = ["go", "python", "rust", "typescript", "minecraft", "vintagestory"]
   }
   immutable = ["template"]
+  descriptions = {
+    template = "The app or game server your repository starts from."
+  }
+  # A game server needs a VM that players connect to by address, and the
+  # ports its game listens on. The other templates take the catalog's
+  # default_deployment.
+  implies = {
+    template = {
+      minecraft = { deployment = "gcpvm" }
+      vintagestory = {
+        deployment = "gcpvm"
+        options    = { ports = "42420/tcp,42420/udp" }
+      }
+    }
+  }
 
   provider "github" {
     source = "integrations/github"

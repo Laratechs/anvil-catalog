@@ -11,7 +11,7 @@ the content anvil built in last.
 
 | Path | What it is |
 | --- | --- |
-| `catalog.hcl` | The catalog contract version, and optionally the anvil and Terraform versions this catalog needs |
+| `catalog.hcl` | The catalog contract version, the anvil and Terraform versions this catalog needs, and the deployment a request gets when it names none |
 | `definitions/service.hcl` | A service: a GitHub repository created from the template the requester chooses (see [Service templates](#service-templates)), with CI that publishes an image and deploys it to the service's clouds |
 | `definitions/cloud-gcp.hcl` | `deployment "gcp"`: the platform-managed deployment, a Cloud Run service in a shared project, with its own image repository and service accounts |
 | `definitions/cloud-aws.hcl` | `deployment "aws"`: a self-managed deployment, an AWS account in AWS Organizations (off for now: it can't be requested while no aws binding exists) |
@@ -23,7 +23,7 @@ the content anvil built in last.
 
 The contract between Anvil and this repository (what a definition may
 declare, what Anvil passes it and what it reads back) is Anvil's catalog
-contract, version 4 (`contract = 4` in `catalog.hcl`), documented with
+contract, version 5 (`contract = 5` in `catalog.hcl`), documented with
 Anvil.
 
 ## Service templates
@@ -51,17 +51,20 @@ service to another template isn't offered.
 | `minecraft` | [`Laratechs/anvil-template-minecraft`](https://github.com/Laratechs/anvil-template-minecraft) | A Minecraft server, with its modpack and settings as files | Checks the settings files, `shellcheck`, `hadolint` |
 | `vintagestory` | [`Laratechs/anvil-template-vintagestory`](https://github.com/Laratechs/anvil-template-vintagestory) | A Vintage Story server, with its mods and settings as files | Checks the settings and mods, `shellcheck`, `hadolint` |
 
-The HTTP templates (`go`, `python`, `rust` and `typescript`) pair with the
-`gcp` deployment, and the game servers (`minecraft` and `vintagestory`) pair
-with `gcpvm`:
+The template decides where the service runs when it is deployed without
+naming a deployment. The game servers (`minecraft` and `vintagestory`) get
+`gcpvm`, and a Vintage Story server also gets its ports,
+`42420/tcp,42420/udp`. The HTTP templates (`go`, `python`, `rust` and
+`typescript`) get `gcp`, the catalog's `default_deployment`:
 
 ```
-anvil service create -option template=minecraft -deploy -deployment=gcpvm survival
-anvil service create -option template=vintagestory -deploy -deployment=gcpvm -option ports=42420/tcp,42420/udp homestead
+anvil service create -option template=python -deploy orders
+anvil service create -option template=minecraft -deploy survival
+anvil service create -option template=vintagestory -deploy homestead
 ```
 
-A Vintage Story server needs the `ports` option, because `gcpvm` opens only
-Minecraft's port by default.
+`-deployment=NAME` asks for another deployment, and `-option ports=...`
+opens other ports.
 
 Each HTTP template is a GitHub template repository with the same
 contract, so the `gcp` deployment runs any of them:
