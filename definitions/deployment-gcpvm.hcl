@@ -20,7 +20,7 @@ deployment "gcpvm" {
 
   # Where VMs are created. A gcpvm binding names the shared project, like the
   # gcp binding does:
-  # anvil binding create -provider=gcpvm -set project_id=... NAME
+  # anvil binding create -deployment=gcpvm -set project_id=... NAME
   binding {
     # The shared project VMs run in.
     project_id = string
@@ -70,9 +70,12 @@ deployment "gcpvm" {
     ports = optional(string, "25565/tcp")
     # 4 vCPUs and 16 GB of memory, enough for a small modded game server.
     machine_type = optional(string, "e2-standard-4")
-    # The size in GB of the disk mounted at /data. It can grow but never
-    # shrink.
     disk_size_gb = optional(number, 50)
+  }
+  descriptions = {
+    ports        = "The only ports open to players, such as 25565/tcp,19132/udp."
+    machine_type = "How much CPU and memory your server gets, such as e2-standard-8."
+    disk_size_gb = "The size of your server's /data disk in GB, which can grow but never shrink."
   }
 
   provider "google" {

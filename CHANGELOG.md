@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Breaking
+
+- **Catalog contract 5, which needs Anvil v0.5.0.** `catalog.hcl` sets
+  `contract = 5` and `requires_anvil = ">= 0.5.0"`. A server on an older
+  Anvil refuses to start with this catalog, so upgrade Anvil first.
+  Existing services plan no change.
+
+### Added
+
+- **`-deploy` works without `-deployment`.** `anvil service create -deploy NAME`
+  and `anvil service deploy NAME` get `gcp`, the new `default_deployment`,
+  unless the template implies another.
+- **The game templates choose their deployment.** A `minecraft` or
+  `vintagestory` service gets `gcpvm`, and a `vintagestory` one opens
+  `42420/tcp,42420/udp`, without `-deployment` or `-option ports`. What the
+  requester names or sets still wins.
+- **One line about every option** a requester can set: the service's
+  `template`, the `gcp` deployment's `public`, and the `gcpvm` deployment's
+  `ports`, `machine_type` and `disk_size_gb`. `GET /v1/catalog` returns them.
+
 ### Changed
 
 - **An import's preview is faster.** The `github-repository` component finds

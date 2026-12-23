@@ -23,6 +23,10 @@ mkdir -p "$TF_PLUGIN_CACHE_DIR"
 anvil version | sed -n 1p
 terraform version | sed -n 1p
 
+# A later Anvil renames render's -cloud flag to -deployment.
+cloud_flag=-cloud
+grep -q '^ *-deployment=' <<<"$(anvil catalog render -help 2>&1)" && cloud_flag=-deployment
+
 only="${1:-}"
 failed=()
 
@@ -35,7 +39,7 @@ check() {
   fi
   local dir="$work/$case" log="$work/$case.log"
   if {
-    anvil catalog render -catalog "$root" -cloud "$clouds" -bindings "$tests/bindings.json" "$@" "$name" "$dir" &&
+    anvil catalog render -catalog "$root" "$cloud_flag" "$clouds" -bindings "$tests/bindings.json" "$@" "$name" "$dir" &&
       ln -s "$root" "$dir/catalog" &&
       cp "$tests/cases/$case.tftest.hcl" "$dir/" &&
       cd "$dir" &&
